@@ -8,23 +8,33 @@ The public-facing app code is in `excalidraw-app`, which bundles the editor pack
 
 Observability and integration points include Sentry for runtime error tracking, Crowdin for localization, GitHub Actions for CI, Vercel for deployment, and DockerHub for container publishing.
 
+## Architecture diagram
+
 ```mermaid
 flowchart LR
-  Browser[Browser / User] -->|loads app| ViteApp[excalidraw-app (Vite + React)]
-  ViteApp -->|imports| EditorPackage[@excalidraw/excalidraw]
-  EditorPackage --> SharedPackages[Shared packages]
-  SharedPackages --> Common[@excalidraw/common]
-  SharedPackages --> Element[@excalidraw/element]
-  SharedPackages --> Math[@excalidraw/math]
-  SharedPackages --> Utils[@excalidraw/utils]
-  ViteApp -->|builds/releases| Vercel[Vercel / deployment]
-  RootRepo[GitHub repo] -->|CI on PRs| GitHubActions[GitHub Actions]
+  Browser["Browser / User"] -->|loads app| ViteApp["excalidraw-app"]
+  ViteApp -->|imports| EditorPackage["@excalidraw/excalidraw"]
+  EditorPackage --> SharedPackages["Shared packages"]
+  SharedPackages --> Common["@excalidraw/common"]
+  SharedPackages --> Element["@excalidraw/element"]
+  SharedPackages --> Math["@excalidraw/math"]
+  SharedPackages --> Utils["@excalidraw/utils"]
+  ViteApp -->|builds/releases| Vercel["Vercel / deployment"]
+  RootRepo["GitHub repo"] -->|CI on PRs| GitHubActions["GitHub Actions"]
   GitHubActions -->|build/test| ViteApp
   GitHubActions -->|lint/typecheck| RootRepo
-  ViteApp -->|errors| Sentry[Sentry]
-  RootRepo -->|translations| Crowdin[Crowdin]
-  RootRepo -->|docker build| DockerHub[DockerHub]
+  ViteApp -->|errors| Sentry["Sentry"]
+  RootRepo -->|translations| Crowdin["Crowdin"]
+  RootRepo -->|docker build| DockerHub["DockerHub"]
 ```
+
+### Key things to notice
+
+- The repo is a monorepo combining `excalidraw-app` and reusable packages.
+- GitHub Actions validates PRs and pushes to `master`.
+- `release` branch is reserved for Docker build and publish flows.
+- Sentry captures runtime app errors and Crowdin manages translations.
+- Vercel is the deployment target for the public application.
 
 ## Tech Stack
 
@@ -80,6 +90,7 @@ sequenceDiagram
   participant App as excalidraw-app
   participant Package as @excalidraw/excalidraw
   participant Shared as Shared packages
+  participant Sentry as Sentry
   User->>Vite: Open local URL
   Vite->>App: Serve app bundle
   App->>Package: Import editor component
@@ -87,6 +98,13 @@ sequenceDiagram
   App->>User: Render canvas editor
   App->>Sentry: Report runtime errors
 ```
+
+### Key things to notice
+
+- Local development begins in the browser and goes through Vite to the app code.
+- The app imports the core editor package and shared library packages.
+- Runtime errors are sent to Sentry.
+- CI validation is a separate path triggered by GitHub pushes and pull requests.
 
 ## Key Design Decisions
 
@@ -118,3 +136,4 @@ sequenceDiagram
 - `excalidraw-app/package.json`
 - `packages/excalidraw/README.md`
 - `scripts/release.js`
+
